@@ -1,0 +1,1391 @@
+```html
+<!DOCTYPE html>
+<html lang="pt-BR" class="h-full">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>INFOTEC 2026 - Hacker Edition</title>
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        mono: ['Courier New', 'Courier', 'monospace'],
+                    },
+                }
+            }
+        }
+    </script>
+    <style>
+        /* Personalização de Scrollbar */
+        .custom-scrollbar::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+        .custom-scrollbar::-webkit-scrollbar-track {
+            background: transparent;
+        }
+        .custom-scrollbar::-webkit-scrollbar-thumb {
+            background-color: #059669;
+            border-radius: 20px;
+        }
+        /* Efeito de Varredura de Tela (Scanlines) */
+        .bg-scanlines {
+            background: linear-gradient(
+                rgba(18, 16, 16, 0) 50%, 
+                rgba(0, 0, 0, 0.4) 50%
+            );
+            background-size: 100% 4px;
+        }
+        /* Brilhos de LED e Neon */
+        .neon-glow-green {
+            box-shadow: 0 0 15px rgba(52, 211, 153, 0.4);
+        }
+        .neon-text {
+            text-shadow: 0 0 8px rgba(52, 211, 153, 0.6);
+        }
+        .neon-border {
+            border-color: rgba(52, 211, 153, 0.4);
+        }
+        /* Animações */
+        @keyframes pulse-fast {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.3; }
+        }
+        .animate-pulse-fast {
+            animation: pulse-fast 1.5s infinite;
+        }
+        /* Grid Personalizado para o Jogo da Cobrinha */
+        .snake-grid {
+            display: grid;
+            grid-template-columns: repeat(15, 1fr);
+            grid-template-rows: repeat(15, 1fr);
+        }
+    </style>
+</head>
+<body class="bg-black text-emerald-100 font-mono min-h-screen flex flex-col relative overflow-x-hidden select-none">
+
+    <!-- Camada de Scanlines Retrô -->
+    <div class="absolute inset-0 bg-scanlines pointer-events-none opacity-20 z-50"></div>
+
+    <!-- Canvas para Efeito de Chuva de Código Matrix -->
+    <canvas id="matrix-canvas" class="absolute inset-0 w-full h-full pointer-events-none opacity-10"></canvas>
+
+    <!-- ========================================================== -->
+    <!-- TELA DE BOAS VINDAS / BOOT (WELCOME SCREEN) -->
+    <!-- ========================================================== -->
+    <div id="boot-screen" class="fixed inset-0 bg-black text-emerald-400 flex flex-col items-center justify-center p-4 z-50 overflow-hidden">
+        
+        <!-- LED Indicador Superior -->
+        <div class="absolute top-6 left-1/2 transform -translate-x-1/2 flex items-center gap-2">
+            <span class="w-3 h-3 rounded-full bg-emerald-500 animate-ping absolute"></span>
+            <span class="w-3 h-3 rounded-full bg-emerald-500 relative"></span>
+            <span class="text-[10px] tracking-widest text-emerald-500/80 uppercase font-bold">AXOLOTL_LINK CONNECTED</span>
+        </div>
+
+        <div class="max-w-md w-full text-center space-y-6 z-10">
+            
+            <!-- Logo Axolotl Hacker (Nativo SVG) -->
+            <div class="w-36 h-36 mx-auto filter drop-shadow-[0_0_15px_rgba(16,185,129,0.5)]">
+                <svg class="w-full h-full" viewBox="0 0 200 200" fill="none" xmlns="http://www.w3.org/2000/svg">
+                    <circle cx="100" cy="100" r="75" fill="rgba(16, 185, 129, 0.05)" />
+                    <path d="M70 120 C70 150, 130 150, 130 120" stroke="#10B981" stroke-width="3" stroke-linecap="round" />
+                    <!-- Gills Left -->
+                    <path d="M55 85 C30 80, 25 100, 52 105" stroke="#10B981" stroke-width="4" stroke-linecap="round" class="animate-pulse-fast" />
+                    <path d="M50 70 C20 65, 18 85, 48 90" stroke="#34D399" stroke-width="4" stroke-linecap="round" />
+                    <path d="M53 100 C25 110, 25 125, 54 115" stroke="#059669" stroke-width="4" stroke-linecap="round" />
+                    <!-- Gills Right -->
+                    <path d="M145 85 C170 80, 175 100, 148 105" stroke="#10B981" stroke-width="4" stroke-linecap="round" class="animate-pulse-fast" />
+                    <path d="M150 70 C180 65, 182 85, 152 90" stroke="#34D399" stroke-width="4" stroke-linecap="round" />
+                    <path d="M147 100 C175 110, 175 125, 146 115" stroke="#059669" stroke-width="4" stroke-linecap="round" />
+                    <!-- Face -->
+                    <rect x="55" y="65" width="90" height="70" rx="35" fill="#022c22" stroke="#10B981" stroke-width="4" />
+                    <path d="M90 115 Q100 122 110 115" stroke="#10B981" stroke-width="3" stroke-linecap="round" fill="none" />
+                    <circle cx="72" cy="110" r="3" fill="#34D399" />
+                    <circle cx="128" cy="110" r="3" fill="#34D399" />
+                    <!-- Cyber Visor -->
+                    <rect x="62" y="78" width="76" height="24" rx="6" fill="#090d16" stroke="#34D399" stroke-width="3" />
+                    <line x1="68" y1="85" x2="132" y2="85" stroke="#10B981" stroke-width="2" stroke-dasharray="4 2" />
+                    <line x1="68" y1="92" x2="115" y2="92" stroke="#10B981" stroke-width="2" stroke-dasharray="1 3" />
+                    <rect x="120" y="89" width="8" height="5" fill="#10B981" />
+                    <path d="M55 90 C50 80, 50 65, 70 58" stroke="#059669" stroke-width="3" fill="none" />
+                    <path d="M145 90 C150 80, 150 65, 130 58" stroke="#059669" stroke-width="3" fill="none" />
+                    <circle cx="50" cy="90" r="6" fill="#10B981" />
+                    <circle cx="150" cy="90" r="6" fill="#10B981" />
+                    <line x1="150" y1="90" x2="160" y2="70" stroke="#10B981" stroke-width="2" />
+                    <circle cx="160" cy="70" r="4" fill="#34D399" />
+                </svg>
+            </div>
+
+            <!-- Identidade do Painel -->
+            <div class="space-y-1.5">
+                <h1 class="text-3xl font-black tracking-widest text-emerald-400 neon-text">INFOTEC 2026</h1>
+                <p class="text-[10px] text-emerald-600 font-bold uppercase tracking-widest">SISTEMA VIRTUAL DA FEIRA TECNOLÓGICA</p>
+            </div>
+
+            <!-- Terminal Console Logs -->
+            <div class="p-4 rounded-xl border border-emerald-500/20 bg-zinc-950/95 text-left text-[11px] space-y-3 shadow-md">
+                <div class="flex items-center gap-1 border-b border-emerald-500/10 pb-1.5">
+                    <span class="w-2 h-2 rounded-full bg-red-500"></span>
+                    <span class="w-2 h-2 rounded-full bg-yellow-500"></span>
+                    <span class="w-2 h-2 rounded-full bg-emerald-500"></span>
+                    <span class="ml-2 text-[9px] text-emerald-600 font-bold tracking-widest">SYSTEM_DECRYPT_STATUS</span>
+                </div>
+                <div class="font-mono text-emerald-300 min-h-[32px] overflow-hidden">
+                    <span class="text-emerald-500">&gt;</span> <span id="boot-log-text">INICIALIZANDO PORTAL AXOLOTL_OS...</span>
+                </div>
+                <!-- Barra de Progresso -->
+                <div class="space-y-1">
+                    <div class="flex justify-between text-[9px] text-emerald-600 font-bold">
+                        <span>BYPASS EM ANDAMENTO</span>
+                        <span id="boot-percent-text">0%</span>
+                    </div>
+                    <div class="w-full bg-emerald-950/30 h-1.5 rounded-full overflow-hidden border border-emerald-500/10">
+                        <div id="boot-progress-bar" class="bg-emerald-400 h-full w-0 transition-all duration-100"></div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Acesso Firewall -->
+            <div>
+                <button id="bypass-button" disabled onclick="unlockSystem()" 
+                        class="w-full px-6 py-3 rounded-lg font-bold tracking-widest text-xs uppercase border border-emerald-950 text-emerald-800 bg-black cursor-not-allowed opacity-50 transition-all duration-300">
+                    Bypass Firewall & Conectar
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ========================================================== -->
+    <!-- INTERFACE PRINCIPAL DO PORTAL (APP INTERFACE) -->
+    <!-- ========================================================== -->
+    <div id="app-interface" class="hidden flex flex-col min-h-screen">
+        
+        <!-- CABEÇALHO / HEADER -->
+        <header class="sticky top-0 z-40 backdrop-blur-md border-b bg-zinc-950/80 border-emerald-500/15 transition-all">
+            <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
+                
+                <!-- Logo Brand -->
+                <div class="flex items-center gap-3">
+                    <div class="w-10 h-10 p-1 rounded-lg border border-emerald-500/20 bg-zinc-900">
+                        <svg class="w-full h-full filter drop-shadow-[0_0_5px_rgba(16,185,129,0.5)]" viewBox="0 0 200 200" fill="none" xmlns="http://www.w3.org/2000/svg">
+                            <rect x="55" y="65" width="90" height="70" rx="35" fill="#022c22" stroke="#10B981" stroke-width="5" />
+                            <rect x="62" y="78" width="76" height="24" rx="6" fill="#090d16" stroke="#34D399" stroke-width="4" />
+                            <path d="M90 115 Q100 122 110 115" stroke="#10B981" stroke-width="4" stroke-linecap="round" fill="none" />
+                        </svg>
+                    </div>
+                    <div>
+                        <h1 class="text-xs sm:text-sm font-black tracking-widest flex items-center gap-1 text-emerald-400">
+                            INFOTEC <span class="px-1.5 py-0.5 bg-emerald-500 text-black rounded text-[9px] font-bold">2026</span>
+                        </h1>
+                        <p class="text-[9px] text-emerald-600 font-mono hidden sm:block">Darcy Pereira de Moraes</p>
+                    </div>
+                </div>
+
+                <!-- Abas (Navegação Desktop) -->
+                <nav class="hidden md:flex items-center gap-2">
+                    <button onclick="switchTab('inicio')" id="btn-inicio" class="tab-btn px-3 py-1.5 rounded-lg text-xs font-bold uppercase tracking-wider border border-emerald-500/20 text-emerald-400 bg-emerald-950/40 transition-all">Início</button>
+                    <button onclick="switchTab('projetos')" id="btn-projetos" class="tab-btn px-3 py-1.5 rounded-lg text-xs font-bold uppercase tracking-wider border border-transparent text-emerald-600 hover:border-emerald-500/20 transition-all">Projetos Virtuais</button>
+                    <button onclick="switchTab('arcade')" id="btn-arcade" class="tab-btn px-3 py-1.5 rounded-lg text-xs font-bold uppercase tracking-wider border border-transparent text-emerald-600 hover:border-emerald-500/20 transition-all">🕹️ Hacker Arcade</button>
+                    <button onclick="switchTab('programacao')" id="btn-programacao" class="tab-btn px-3 py-1.5 rounded-lg text-xs font-bold uppercase tracking-wider border border-transparent text-emerald-600 hover:border-emerald-500/20 transition-all">Programação</button>
+                    <button onclick="switchTab('mural')" id="btn-mural" class="tab-btn px-3 py-1.5 rounded-lg text-xs font-bold uppercase tracking-wider border border-transparent text-emerald-600 hover:border-emerald-500/20 transition-all">Mural Feedback</button>
+                </nav>
+
+                <!-- Botões Finais -->
+                <div class="flex items-center gap-3">
+                    <button onclick="switchTab('arcade'); loadGame('dino');" class="px-3.5 py-2 text-xs font-black uppercase text-black bg-emerald-400 rounded-lg hover:bg-emerald-300 shadow-md shadow-emerald-500/20 hover:scale-[1.02] transition-all">
+                        Infiltrar-se
+                    </button>
+                </div>
+            </div>
+        </header>
+
+        <!-- MENU MOBILE (ABAS) -->
+        <div class="md:hidden flex justify-around border-b px-1 py-2 text-[9px] bg-zinc-950/90 border-emerald-500/10 sticky top-16 z-35">
+            <button onclick="switchTab('inicio')" id="mob-inicio" class="mob-btn flex flex-col items-center gap-0.5 text-emerald-400 font-bold">
+                <span>🏠</span><span>Início</span>
+            </button>
+            <button onclick="switchTab('projetos')" id="mob-projetos" class="mob-btn flex flex-col items-center gap-0.5 text-emerald-700">
+                <span>🎨</span><span>Projetos</span>
+            </button>
+            <button onclick="switchTab('arcade')" id="mob-arcade" class="mob-btn flex flex-col items-center gap-0.5 text-emerald-700">
+                <span>🕹️</span><span>Arcade</span>
+            </button>
+            <button onclick="switchTab('programacao')" id="mob-programacao" class="mob-btn flex flex-col items-center gap-0.5 text-emerald-700">
+                <span>📅</span><span>Agenda</span>
+            </button>
+            <button onclick="switchTab('mural')" id="mob-mural" class="mob-btn flex flex-col items-center gap-0.5 text-emerald-700">
+                <span>💬</span><span>Mural</span>
+            </button>
+        </div>
+
+        <!-- CONTAINER GERAL DO CONTEÚDO -->
+        <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 flex-1 w-full relative">
+
+            <!-- ========================================================== -->
+            <!-- TAB: INÍCIO -->
+            <!-- ========================================================== -->
+            <section id="tab-inicio" class="tab-pane space-y-12">
+                
+                <div class="text-center space-y-6 max-w-4xl mx-auto pt-4 relative">
+                    <span class="px-3 py-1 rounded-md text-[10px] font-mono font-bold tracking-widest uppercase bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">
+                        ⚡ AXOLOTL_OS v2.6 // CONECTADO
+                    </span>
+                    
+                    <h1 class="text-2xl sm:text-5xl font-black tracking-tight leading-none uppercase">
+                        Código, Segurança <br/>
+                        <span class="text-transparent bg-clip-text bg-gradient-to-r from-emerald-400 via-green-400 to-emerald-300 font-extrabold filter drop-shadow-[0_0_10px_rgba(16,185,129,0.3)]">
+                            E EXCELÊNCIA DIGITAL
+                        </span>
+                    </h1>
+
+                    <p class="text-xs sm:text-sm text-emerald-600/90 font-normal leading-relaxed max-w-2xl mx-auto">
+                        Inovação em cada detalhe. Projeto desenvolvido pela turma do 1º ano de <strong class="text-emerald-400">Informática para Internet (2026)</strong> da <span class="text-emerald-300 font-bold underline decoration-emerald-500/30">ETEC Darcy Pereira de Moraes</span>. Construindo pontes de aprendizado tecnológico.
+                    </p>
+
+                    <!-- Mascot Hero Panel -->
+                    <div class="flex justify-center py-2">
+                        <div class="p-4 rounded-xl border border-emerald-500/15 bg-zinc-950/85 max-w-md w-full flex items-center gap-4 text-left shadow-lg">
+                            <div class="w-14 h-14 shrink-0">
+                                <svg class="w-full h-full filter drop-shadow-[0_0_5px_rgba(16,185,129,0.4)]" viewBox="0 0 200 200" fill="none" xmlns="http://www.w3.org/2000/svg">
+                                    <circle cx="100" cy="100" r="75" fill="rgba(16, 185, 129, 0.05)" />
+                                    <rect x="55" y="65" width="90" height="70" rx="35" fill="#022c22" stroke="#10B981" stroke-width="4" />
+                                    <rect x="62" y="78" width="76" height="24" rx="6" fill="#090d16" stroke="#34D399" stroke-width="3" />
+                                    <path d="M90 115 Q100 122 110 115" stroke="#10B981" stroke-width="3" stroke-linecap="round" fill="none" />
+                                </svg>
+                            </div>
+                            <div>
+                                <h4 class="text-xs font-bold text-emerald-400 uppercase">Aviso do Axo-Cyber:</h4>
+                                <p class="text-[10px] text-emerald-600 leading-relaxed">"Hackear não é sobre destruir, é sobre explorar e construir soluções inovadoras sob todas as perspectivas possíveis."</p>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="flex flex-wrap items-center justify-center gap-3 pt-2">
+                        <button onclick="switchTab('projetos')" class="px-5 py-2.5 font-bold text-black bg-emerald-400 rounded-lg hover:scale-[1.02] transition-all text-xs uppercase tracking-wider">
+                            📁 Diretório de Projetos
+                        </button>
+                        <button onclick="switchTab('arcade')" class="px-5 py-2.5 font-bold rounded-lg border border-emerald-800 text-emerald-400 hover:bg-zinc-900/40 text-xs uppercase tracking-wider transition-all">
+                            🕹️ Entrar no Arcade
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Painel de Informações Rápidas -->
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+                    <div class="p-5 rounded-lg border bg-zinc-950/80 border-emerald-500/10 hover:border-emerald-400/30 transition-all">
+                        <div class="px-2 py-1 bg-emerald-500/10 text-emerald-400 w-fit rounded text-[9px] font-bold uppercase tracking-wider mb-3">📅 FETEC Darcy 2026</div>
+                        <h3 class="text-xs sm:text-sm font-black uppercase text-emerald-300">25 e 26 de Outubro</h3>
+                        <p class="text-[11px] text-emerald-600/90 mt-1.5 leading-relaxed">Exposições completas abertas ao público das 08h às 12h e das 13h às 17h. Participe e compartilhe!</p>
+                    </div>
+
+                    <div class="p-5 rounded-lg border bg-zinc-950/80 border-emerald-500/10 hover:border-emerald-400/30 transition-all">
+                        <div class="px-2 py-1 bg-emerald-500/10 text-emerald-400 w-fit rounded text-[9px] font-bold uppercase tracking-wider mb-3">⚡ Eixos em Exposição</div>
+                        <h3 class="text-xs sm:text-sm font-black uppercase text-emerald-300">Multidisciplinar</h3>
+                        <p class="text-[11px] text-emerald-600/90 mt-1.5 leading-relaxed">Conheça desde os sistemas automatizados de TI até as práticas de vanguarda no Laboratório de Enfermagem.</p>
+                    </div>
+
+                    <div class="p-5 rounded-lg border bg-zinc-950/80 border-emerald-500/10 hover:border-emerald-400/30 transition-all">
+                        <div class="px-2 py-1 bg-emerald-500/10 text-emerald-400 w-fit rounded text-[9px] font-bold uppercase tracking-wider mb-3">🏫 Local de Encontro</div>
+                        <h3 class="text-xs sm:text-sm font-black uppercase text-emerald-300">Itapetininga - SP</h3>
+                        <p class="text-[11px] text-emerald-600/90 mt-1.5 leading-relaxed">Sede oficial da ETEC Darcy Pereira de Moraes. Excelência em formação do Centro Paula Souza.</p>
+                    </div>
+                </div>
+
+                <!-- Bloco de Texto Explicativo -->
+                <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 items-center pt-4">
+                    <div class="lg:col-span-7 space-y-4">
+                        <h2 class="text-lg sm:text-xl font-black uppercase tracking-wider text-emerald-400">A Feira e a Nossa Identidade</h2>
+                        <div class="h-0.5 bg-gradient-to-r from-emerald-500 to-transparent w-24"></div>
+                        <p class="text-emerald-600/95 leading-relaxed text-xs">
+                            A tradicional **Feira Tecnológica (FETEC)** reúne os esforços de toda a comunidade acadêmica da nossa escola técnica. É o momento de revelar ao mercado projetos reais desenvolvidos nos laboratórios.
+                        </p>
+                        <p class="text-emerald-600/95 leading-relaxed text-xs">
+                            A **INFOTEC 2026** representa a ponte virtual construída pelos estudantes de informática para internet. Esse espaço interativo abriga nossos portfólios práticos de programação, integrando teoria técnica de front-end com conceitos lúdicos.
+                        </p>
+                    </div>
+
+                    <div class="lg:col-span-5">
+                        <div class="p-6 rounded-lg border relative overflow-hidden bg-zinc-950/70 border-emerald-500/10 shadow-lg">
+                            <h4 class="text-xs font-bold text-emerald-400 uppercase">Estatísticas do Mainframe</h4>
+                            <div class="mt-4 space-y-3">
+                                <div class="flex justify-between items-center text-xs border-b border-emerald-950 pb-1.5">
+                                    <span class="text-emerald-600">Turma Responsável</span>
+                                    <span class="text-emerald-300 font-bold">1º ano Infonet</span>
+                                </div>
+                                <div class="flex justify-between items-center text-xs border-b border-emerald-950 pb-1.5">
+                                    <span class="text-emerald-600">Visitantes Esperados</span>
+                                    <span class="text-emerald-300 font-bold">1200+</span>
+                                </div>
+                                <div class="flex justify-between items-center text-xs">
+                                    <span class="text-emerald-600">Projetos Ativos</span>
+                                    <span class="text-emerald-300 font-bold">100% Funcionais</span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+            </section>
+
+            <!-- ========================================================== -->
+            <!-- TAB: PROJETOS VIRTUAIS -->
+            <!-- ========================================================== -->
+            <section id="tab-projetos" class="tab-pane hidden space-y-8">
+                
+                <div class="text-center space-y-2 max-w-2xl mx-auto">
+                    <span class="px-3 py-1 rounded text-[9px] font-bold bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">
+                        📁 ARQUIVO DE MODULOS WEB
+                    </span>
+                    <h2 class="text-xl sm:text-2xl font-black uppercase text-emerald-400">Diretório de Projetos de Alunos</h2>
+                    <p class="text-xs text-emerald-600">
+                        Navegue pelos portfólios desenvolvidos pelas equipes e sinta a experiência de codificação.
+                    </p>
+                </div>
+
+                <!-- Filtros de Categorias -->
+                <div class="flex flex-wrap justify-center gap-2 border-b border-emerald-500/10 pb-4">
+                    <button onclick="filterCategory('todos')" id="f-todos" class="filter-btn px-3 py-1.5 rounded text-xs font-bold uppercase border bg-emerald-400 border-emerald-400 text-black">Ver Todos</button>
+                    <button onclick="filterCategory('games')" id="f-games" class="filter-btn px-3 py-1.5 rounded text-xs font-bold uppercase border bg-zinc-950 border-emerald-950 text-emerald-400">games</button>
+                    <button onclick="filterCategory('web')" id="f-web" class="filter-btn px-3 py-1.5 rounded text-xs font-bold uppercase border bg-zinc-950 border-emerald-950 text-emerald-400">web</button>
+                    <button onclick="filterCategory('iot')" id="f-iot" class="filter-btn px-3 py-1.5 rounded text-xs font-bold uppercase border bg-zinc-950 border-emerald-950 text-emerald-400">iot</button>
+                </div>
+
+                <!-- Grid Dinâmico -->
+                <div id="projects-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
+                    <!-- Gerado por JavaScript -->
+                </div>
+
+            </section>
+
+            <!-- ========================================================== -->
+            <!-- TAB: ARCADE DE JOGOS -->
+            <!-- ========================================================== -->
+            <section id="tab-arcade" class="tab-pane hidden space-y-8">
+                
+                <div class="text-center space-y-2 max-w-2xl mx-auto">
+                    <span class="px-3 py-1 rounded text-[9px] font-bold bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">
+                        🕹️ CONSOLE RETRÔ INTEGRADO
+                    </span>
+                    <h2 class="text-xl sm:text-2xl font-black uppercase text-emerald-400">Hacker Arcade INFOTEC</h2>
+                    <p class="text-xs text-emerald-600">
+                        Divirta-se com os mesmos jogos interativos de base criados e executados pelas turmas.
+                    </p>
+                </div>
+
+                <!-- Menu de Seleção de Jogos -->
+                <div id="arcade-selector" class="grid grid-cols-1 md:grid-cols-3 gap-6 max-w-5xl mx-auto pt-2">
+                    
+                    <!-- Dino Run Card -->
+                    <div onclick="loadGame('dino')" class="group p-6 rounded-lg border border-emerald-500/15 bg-zinc-950 hover:border-emerald-400/50 text-center cursor-pointer transition-all">
+                        <span class="text-4xl block group-hover:scale-105 transition-transform">🦖</span>
+                        <h3 class="text-md font-black mt-3 text-emerald-300 uppercase">Dino Run ETEC</h3>
+                        <p class="text-[11px] text-emerald-600 mt-2 leading-relaxed">
+                            O tradicional minijogo do dinossauro reprogramado! Desvie de problemas no servidor acumulando pontos.
+                        </p>
+                        <span class="inline-block mt-4 px-3 py-1 bg-emerald-500/10 text-emerald-400 font-bold rounded text-[9px] uppercase group-hover:bg-emerald-400 group-hover:text-black transition-all">
+                            Jogar Dino
+                        </span>
+                    </div>
+
+                    <!-- Snake Card -->
+                    <div onclick="loadGame('snake')" class="group p-6 rounded-lg border border-emerald-500/15 bg-zinc-950 hover:border-emerald-400/50 text-center cursor-pointer transition-all">
+                        <span class="text-4xl block group-hover:scale-105 transition-transform">🐍</span>
+                        <h3 class="text-md font-black mt-3 text-emerald-300 uppercase">Cobrinha Retro</h3>
+                        <p class="text-[11px] text-emerald-600 mt-2 leading-relaxed">
+                            Navegue com a cobrinha em uma grade cibernética coletando dados para crescer sem bater nas barreiras.
+                        </p>
+                        <span class="inline-block mt-4 px-3 py-1 bg-emerald-500/10 text-emerald-400 font-bold rounded text-[9px] uppercase group-hover:bg-emerald-400 group-hover:text-black transition-all">
+                            Executar Snake
+                        </span>
+                    </div>
+
+                    <!-- Jogo da Velha Card -->
+                    <div onclick="loadGame('velha')" class="group p-6 rounded-lg border border-emerald-500/15 bg-zinc-950 hover:border-emerald-400/50 text-center cursor-pointer transition-all">
+                        <span class="text-4xl block group-hover:scale-105 transition-transform">❌</span>
+                        <h3 class="text-md font-black mt-3 text-emerald-300 uppercase">Mainframe Duel</h3>
+                        <p class="text-[11px] text-emerald-600 mt-2 leading-relaxed">
+                            Encare a IA de segurança do servidor "Darcy-OS" em um desafio clássico de raciocínio.
+                        </p>
+                        <span class="inline-block mt-4 px-3 py-1 bg-emerald-500/10 text-emerald-400 font-bold rounded text-[9px] uppercase group-hover:bg-emerald-400 group-hover:text-black transition-all">
+                            Encarar IA
+                        </span>
+                    </div>
+
+                </div>
+
+                <!-- ÁREA DE JOGO ATIVO -->
+                <div id="game-arena-wrapper" class="hidden max-w-xl mx-auto">
+                    
+                    <!-- 1. Dino Run -->
+                    <div id="arena-dino" class="hidden p-5 rounded-lg border bg-zinc-950 border-emerald-500/25 space-y-4">
+                        <div class="flex items-center justify-between border-b border-emerald-500/10 pb-2.5">
+                            <button onclick="exitArcade()" class="text-[10px] font-bold text-emerald-500 hover:text-white">&larr; Voltar ao Menu</button>
+                            <span class="text-[10px] font-mono text-emerald-600">DINO_RUN_ACTIVE</span>
+                        </div>
+
+                        <!-- Scores -->
+                        <div class="flex justify-between bg-black/60 p-3 rounded border border-emerald-950 text-[11px]">
+                            <div>Recorde: <strong id="dino-high" class="text-emerald-400">0</strong></div>
+                            <div>Score Atual: <strong id="dino-score" class="text-emerald-300">0</strong></div>
+                        </div>
+
+                        <!-- Campo do Jogo (Totalmente Responsivo) -->
+                        <div class="relative w-full h-36 bg-black rounded border border-emerald-500/20 overflow-hidden select-none">
+                            <div id="dino-avatar" class="absolute text-2xl bottom-0 left-[10%] transition-all duration-75">🦖</div>
+                            <div id="dino-bug" class="absolute text-lg bottom-0" style="left: 100%;">🖥️</div>
+                            <div class="absolute bottom-0 left-0 w-full h-0.5 bg-emerald-500/50"></div>
+
+                            <!-- Overlay de Start / Game Over -->
+                            <div id="dino-overlay" class="absolute inset-0 bg-black/90 flex flex-col items-center justify-center p-4 text-center space-y-2">
+                                <span id="dino-overlay-title" class="text-emerald-400 font-bold text-xs uppercase">Dino Run Darcy</span>
+                                <p id="dino-overlay-desc" class="text-[9px] text-emerald-600 hidden"></p>
+                                <button onclick="startDino()" class="px-4 py-1.5 text-[10px] font-bold text-black bg-emerald-400 hover:bg-emerald-300 rounded uppercase">Acessar Sistema</button>
+                            </div>
+                        </div>
+
+                        <!-- Botão de Ação -->
+                        <div class="text-center">
+                            <button onclick="triggerDinoJump()" id="dino-trigger-btn" disabled class="w-full py-3.5 bg-emerald-500/10 border border-emerald-500 text-emerald-400 hover:bg-emerald-400 hover:text-black font-black rounded text-xs uppercase transition-all">
+                                🚀 Pular (Jump)
+                              </button>
+                              <p class="text-[9px] text-emerald-600/70 mt-1.5">Clique no botão ou aperte Espaço / Seta para Cima para pular.</p>
+                        </div>
+                    </div>
+
+                    <!-- 2. Jogo da Cobrinha -->
+                    <div id="arena-snake" class="hidden p-5 rounded-lg border bg-zinc-950 border-emerald-500/25 space-y-4">
+                        <div class="flex items-center justify-between border-b border-emerald-500/10 pb-2.5">
+                            <button onclick="exitArcade()" class="text-[10px] font-bold text-emerald-500 hover:text-white">&larr; Voltar ao Menu</button>
+                            <span class="text-[10px] font-mono text-emerald-600">SNAKE_RETRO_ACTIVE</span>
+                        </div>
+
+                        <!-- Score -->
+                        <div class="flex justify-between bg-black/60 p-3 rounded border border-emerald-950 text-[11px]">
+                            <div>Bits Coletados: <strong id="snake-score" class="text-emerald-400">0</strong></div>
+                            <div>Velocidade: <strong class="text-emerald-300">Normal</strong></div>
+                        </div>
+
+                        <!-- Matriz de Jogo da Cobrinha -->
+                        <div class="relative flex justify-center items-center bg-black p-2 rounded border border-emerald-500/20">
+                            <!-- Tamanho Fixo Aspecto Quadrado Responsivo -->
+                            <div id="snake-board" class="snake-grid w-64 h-64 sm:w-72 sm:h-72"></div>
+
+                            <!-- Overlay -->
+                            <div id="snake-overlay" class="absolute inset-0 bg-black/90 flex flex-col items-center justify-center p-4 text-center space-y-2">
+                                <span id="snake-overlay-title" class="text-emerald-400 font-bold text-xs uppercase">Snake Classic</span>
+                                <p id="snake-overlay-desc" class="text-[9px] text-emerald-600 hidden"></p>
+                                <button onclick="startSnake()" class="px-4 py-1.5 text-[10px] font-bold text-black bg-emerald-400 hover:bg-emerald-300 rounded uppercase">Carregar Matriz</button>
+                            </div>
+                        </div>
+
+                        <!-- Teclado de Apoio na Tela (Excelente para Mobile!) -->
+                        <div class="flex flex-col items-center gap-1">
+                            <button onclick="controlSnake(0, -1)" class="w-10 h-8 bg-zinc-900 border border-emerald-500/20 text-emerald-400 rounded hover:bg-emerald-500 hover:text-black">▲</button>
+                            <div class="flex gap-4">
+                                <button onclick="controlSnake(-1, 0)" class="w-10 h-8 bg-zinc-900 border border-emerald-500/20 text-emerald-400 rounded hover:bg-emerald-500 hover:text-black">◀</button>
+                                <button onclick="controlSnake(1, 0)" class="w-10 h-8 bg-zinc-900 border border-emerald-500/20 text-emerald-400 rounded hover:bg-emerald-500 hover:text-black">▶</button>
+                            </div>
+                            <button onclick="controlSnake(0, 1)" class="w-10 h-8 bg-zinc-900 border border-emerald-500/20 text-emerald-400 rounded hover:bg-emerald-500 hover:text-black">▼</button>
+                        </div>
+                    </div>
+
+                    <!-- 3. Jogo da Velha (Mainframe Duel) -->
+                    <div id="arena-velha" class="hidden p-5 rounded-lg border bg-zinc-950 border-emerald-500/25 space-y-4">
+                        <div class="flex items-center justify-between border-b border-emerald-500/10 pb-2.5">
+                            <button onclick="exitArcade()" class="text-[10px] font-bold text-emerald-500 hover:text-white">&larr; Voltar ao Menu</button>
+                            <span class="text-[10px] font-mono text-emerald-600">MAINBOARD_DUEL</span>
+                        </div>
+
+                        <!-- Tabuleiro -->
+                        <div id="velha-grid" class="grid grid-cols-3 gap-2.5 max-w-[260px] mx-auto p-3 bg-black/60 rounded-xl border border-emerald-950">
+                            <!-- Gerado estaticamente via JS -->
+                        </div>
+
+                        <div class="text-center space-y-2">
+                            <p id="velha-status-msg" class="text-[10px] text-emerald-600">🔋 SUA VEZ DE ATACAR [X]</p>
+                            
+                            <div id="velha-overlay" class="hidden p-3 rounded bg-zinc-900 border border-emerald-950 space-y-2">
+                                <p id="velha-winner-text" class="text-xs font-bold uppercase text-emerald-300"></p>
+                                <button onclick="resetVelha()" class="px-4 py-1.5 text-[9px] font-bold text-black bg-emerald-400 hover:bg-emerald-300 rounded uppercase">Resetar Partida</button>
+                            </div>
+                        </div>
+                    </div>
+
+                </div>
+
+            </section>
+
+            <!-- ========================================================== -->
+            <!-- TAB: PROGRAMAÇÃO -->
+            <!-- ========================================================== -->
+            <section id="tab-programacao" class="tab-pane hidden space-y-8">
+                
+                <div class="text-center space-y-2 max-w-2xl mx-auto">
+                    <span class="px-3 py-1 rounded text-[9px] font-bold bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">
+                        📅 ATRAÇÕES DA DATA CENTRAL
+                    </span>
+                    <h2 class="text-xl sm:text-2xl font-black uppercase text-emerald-400">Atividades e Stands</h2>
+                    <p class="text-xs text-emerald-600">
+                        Veja o cronograma do que está disponível nos pavilhões de Itapetininga nos dias de evento físico.
+                    </p>
+                </div>
+
+                <!-- Timeline estruturada -->
+                <div class="max-w-3xl mx-auto space-y-6">
+                    <div class="p-5 rounded-lg border bg-zinc-950/80 border-emerald-500/15 flex gap-4 items-start">
+                        <div class="p-2 bg-emerald-500/10 text-emerald-400 rounded font-black text-xs">01</div>
+                        <div>
+                            <h3 class="text-sm font-bold text-emerald-300 uppercase">Teatro e Mostra Artística</h3>
+                            <p class="text-[9px] text-emerald-600 tracking-widest font-bold">PALCO PRINCIPAL - BLOCO CENTRAL</p>
+                            <p class="text-xs text-emerald-600 mt-1.5 leading-relaxed">Representações culturais preparadas pelas turmas de ensino médio envolvendo temas contemporâneos de comunicação.</p>
+                        </div>
+                    </div>
+
+                    <div class="p-5 rounded-lg border bg-zinc-950/80 border-emerald-500/15 flex gap-4 items-start">
+                        <div class="p-2 bg-emerald-500/10 text-emerald-400 rounded font-black text-xs">02</div>
+                        <div>
+                            <h3 class="text-sm font-bold text-emerald-300 uppercase">Exames Simulados de Enfermagem</h3>
+                            <p class="text-[9px] text-emerald-600 tracking-widest font-bold">PAVILHÃO DO EIXO DA SAÚDE</p>
+                            <p class="text-xs text-emerald-600 mt-1.5 leading-relaxed">Aferição simulada de pressão arterial, primeiros socorros de emergência e simulações clínicas conduzidas por estudantes técnicos.</p>
+                        </div>
+                    </div>
+
+                    <div class="p-5 rounded-lg border bg-zinc-950/80 border-emerald-500/15 flex gap-4 items-start">
+                        <div class="p-2 bg-emerald-500/10 text-emerald-400 rounded font-black text-xs">03</div>
+                        <div>
+                            <h3 class="text-sm font-bold text-emerald-300 uppercase">Fliperama e Softwares Infonet</h3>
+                            <p class="text-[9px] text-emerald-600 tracking-widest font-bold">LABORATÓRIOS DO EIXO DE INFORMÁTICA</p>
+                            <p class="text-xs text-emerald-600 mt-1.5 leading-relaxed">Demonstração ao vivo dos jogos que você joga aqui no site, aplicativos corporativos e monitoramentos com placas de hardware IoT.</p>
+                        </div>
+                    </div>
+                </div>
+
+            </section>
+
+            <!-- ========================================================== -->
+            <!-- TAB: MURAL DE DEPOIMENTOS -->
+            <!-- ========================================================== -->
+            <section id="tab-mural" class="tab-pane hidden space-y-8">
+                
+                <div class="text-center space-y-2 max-w-2xl mx-auto">
+                    <span class="px-3 py-1 rounded text-[9px] font-bold bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">
+                        💬 LOGS DOS VISITANTES
+                    </span>
+                    <h2 class="text-xl sm:text-2xl font-black uppercase text-emerald-400">Mural de Depoimentos 2026</h2>
+                    <p class="text-xs text-emerald-600">
+                        Compartilhe suas ideias e logs sobre os portfólios desenvolvidos pelas turmas da ETEC Darcy!
+                    </p>
+                </div>
+
+                <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 pt-4">
+                    <!-- Formulário -->
+                    <div class="lg:col-span-5">
+                        <form id="mural-form" onsubmit="addFeedbackLog(event)" class="p-6 rounded-xl border bg-zinc-950 border-emerald-500/15 space-y-4 shadow-xl">
+                            <h3 class="text-xs font-bold text-emerald-400 uppercase tracking-widest">Escrever Novo Registro</h3>
+
+                            <div class="space-y-1">
+                                <label class="block text-[10px] text-emerald-600 font-bold">NOME COMPLETO</label>
+                                <input id="inp-name" type="text" placeholder="Ex: Ana de Souza" required
+                                       class="w-full px-3 py-2 rounded bg-zinc-900 border border-emerald-950 text-emerald-300 text-xs focus:border-emerald-400 outline-none">
+                            </div>
+
+                            <div class="space-y-1">
+                                <label class="block text-[10px] text-emerald-600 font-bold">IDENTIFICAÇÃO / CARGO</label>
+                                <select id="inp-role" class="w-full px-3 py-2 rounded bg-zinc-900 border border-emerald-950 text-emerald-300 text-xs focus:border-emerald-400 outline-none">
+                                    <option value="Visitante">Visitante</option>
+                                    <option value="Aluno ETEC">Aluno da ETEC Darcy</option>
+                                    <option value="Professor">Docente / Coordenação</option>
+                                    <option value="Profissional da Área">Profissional de TI</option>
+                                </select>
+                            </div>
+
+                            <div class="space-y-1">
+                                <label class="block text-[10px] text-emerald-600 font-bold">LOG DE TRANSMISSÃO</label>
+                                <textarea id="inp-text" rows="3" placeholder="Comente sobre o que você achou dos portfólios..." required
+                                          class="w-full px-3 py-2 rounded bg-zinc-900 border border-emerald-950 text-emerald-300 text-xs focus:border-emerald-400 outline-none"></textarea>
+                            </div>
+
+                            <button type="submit" class="w-full py-2.5 bg-emerald-400 text-black font-bold text-xs uppercase rounded transition-transform active:scale-[0.99]">
+                                🚀 Enviar Log ao Mural
+                            </button>
+                        </form>
+                    </div>
+
+                    <!-- Mensagens -->
+                    <div class="lg:col-span-7 space-y-4">
+                        <h3 class="text-xs font-bold flex items-center gap-2 uppercase text-emerald-400 tracking-wider">
+                            <span>Registros no Servidor</span>
+                            <span id="mural-counter" class="px-2 py-0.5 text-[9px] bg-emerald-500/15 text-emerald-400 rounded border border-emerald-500/30">3</span>
+                        </h3>
+
+                        <div id="mural-container" class="space-y-4 max-h-[420px] overflow-y-auto pr-2 custom-scrollbar">
+                            <!-- Injetado por JS -->
+                        </div>
+                    </div>
+                </div>
+
+            </section>
+
+        </main>
+
+        <!-- RODAPÉ / FOOTER -->
+        <footer class="border-t mt-16 bg-zinc-950 border-emerald-500/10">
+            <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-6">
+                <div class="flex flex-col md:flex-row justify-between items-center gap-4">
+                    <div class="text-center md:text-left">
+                        <span class="text-xs font-black tracking-widest uppercase text-emerald-400">INFOTEC 2026</span>
+                        <p class="text-[10px] text-emerald-600 font-mono max-w-sm mt-1">
+                            Mostra virtual interativa unindo tecnologia e educação integrada desenvolvida pelos estudantes de informática para internet.
+                        </p>
+                    </div>
+
+                    <div class="flex flex-wrap justify-center gap-4 text-[9px] uppercase font-bold">
+                        <button onclick="switchTab('inicio')" class="text-emerald-600 hover:text-emerald-400">Início</button>
+                        <button onclick="switchTab('projetos')" class="text-emerald-600 hover:text-emerald-400">Projetos</button>
+                        <button onclick="switchTab('arcade')" class="text-emerald-600 hover:text-emerald-400">Arcade</button>
+                        <button onclick="switchTab('programacao')" class="text-emerald-600 hover:text-emerald-400">Programação</button>
+                        <button onclick="switchTab('mural')" class="text-emerald-600 hover:text-emerald-400">Mural</button>
+                    </div>
+                </div>
+
+                <div class="border-t border-emerald-500/10 pt-4 flex flex-col sm:flex-row justify-between items-center text-[9px] text-emerald-700/90 gap-2">
+                    <p>© 2026 Etec Darcy Pereira de Moraes (Itapetininga-SP). Desenvolvido pela Turma de Informática para Internet.</p>
+                    <div class="flex items-center gap-4">
+                        <span>Centro Paula Souza</span>
+                        <span>FETEC Darcy</span>
+                    </div>
+                </div>
+            </div>
+        </footer>
+
+    </div>
+
+    <!-- ========================================================== -->
+    <!-- DETALHES DO PROJETO (MODAL POPUP) -->
+    <!-- ========================================================== -->
+    <div id="project-modal" class="fixed inset-0 z-50 hidden flex items-center justify-center p-4 bg-black/85 backdrop-blur-sm">
+        <div class="w-full max-w-md p-6 rounded-lg border bg-zinc-950 border-emerald-500/30 relative text-emerald-100">
+            <button onclick="closeModal()" class="absolute top-4 right-4 text-emerald-500 hover:text-white text-md font-bold">✕</button>
+
+            <div class="text-center space-y-2">
+                <span id="modal-visuals" class="text-4xl"></span>
+                <span id="modal-category" class="block text-[9px] font-mono uppercase text-emerald-400 font-bold"></span>
+                <h3 id="modal-title" class="text-md sm:text-lg font-black text-emerald-300 uppercase"></h3>
+                <p id="modal-author" class="text-[10px] text-emerald-600"></p>
+            </div>
+
+            <div class="mt-4 space-y-3">
+                <div>
+                    <h4 class="text-[9px] font-mono tracking-widest uppercase text-emerald-500 font-bold">Resumo Técnico</h4>
+                    <p id="modal-description" class="text-xs text-emerald-600/90 mt-1 leading-relaxed"></p>
+                </div>
+
+                <div>
+                    <h4 class="text-[9px] font-mono tracking-widest uppercase text-emerald-500 font-bold">Eixo de Tecnologias</h4>
+                    <div id="modal-techs" class="flex flex-wrap gap-1.5 mt-1"></div>
+                </div>
+            </div>
+
+            <div class="mt-6 flex gap-2">
+                <button onclick="closeModal(); switchTab('arcade');" class="flex-1 py-2 text-center bg-emerald-400 rounded text-black font-bold text-[10px] uppercase">🕹️ Entrar no Arcade</button>
+                <button onclick="closeModal()" class="px-3 py-2 rounded border border-emerald-800 hover:bg-zinc-900 text-emerald-500 font-bold text-[10px] uppercase">Fechar</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ========================================================== -->
+    <!-- SCRIPTS LOGICOS -->
+    <!-- ========================================================== -->
+    <script>
+        // --- EFEITO CHUVA DE CÓDIGO MATRIX ---
+        const canvas = document.getElementById('matrix-canvas');
+        const ctx = canvas.getContext('2d');
+
+        function resizeCanvas() {
+            canvas.width = window.innerWidth;
+            canvas.height = window.innerHeight;
+        }
+        window.addEventListener('resize', resizeCanvas);
+        resizeCanvas();
+
+        const chars = "01010101ABCDEFGHIJKLMNOPQRSTUVWXYZ@#$*&";
+        const charArr = chars.split("");
+        const fontSize = 10;
+        let columns = canvas.width / fontSize;
+        let drops = [];
+
+        for (let i = 0; i < columns; i++) {
+            drops[i] = 1;
+        }
+
+        function drawMatrix() {
+            ctx.fillStyle = "rgba(0, 0, 0, 0.05)";
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+            ctx.fillStyle = "#0F0";
+            ctx.font = fontSize + "px monospace";
+
+            for (let i = 0; i < drops.length; i++) {
+                const text = charArr[Math.floor(Math.random() * charArr.length)];
+                ctx.fillText(text, i * fontSize, drops[i] * fontSize);
+
+                if (drops[i] * fontSize > canvas.height && Math.random() > 0.975) {
+                    drops[i] = 0;
+                }
+                drops[i]++;
+            }
+        }
+        setInterval(drawMatrix, 35);
+
+
+        // --- LOGICA DE BOOT DA TELA INICIAL ---
+        let bootProgress = 0;
+        const bootMessages = [
+            { pct: 15, msg: "CONECTANDO AO SERVIDOR DA ETEC DARCY PEREIRA DE MORAES..." },
+            { pct: 40, msg: "CARREGANDO INTERFACE GRAFICA DO AXOLOTL HACKER..." },
+            { pct: 65, msg: "SINCRONIZANDO EXPOSIÇÃO DIGITAL INFOTEC 2026..." },
+            { pct: 90, msg: "BYPASS FIREWALL EFETUADO COM SUCESSO! SEJA BEM-VINDO." }
+        ];
+
+        const bootInterval = setInterval(() => {
+            if (bootProgress < 100) {
+                bootProgress += 5;
+                document.getElementById('boot-progress-bar').style.width = `${bootProgress}%`;
+                document.getElementById('boot-percent-text').innerText = `${bootProgress}%`;
+
+                const matchLog = bootMessages.find(item => item.pct === bootProgress);
+                if (matchLog) {
+                    document.getElementById('boot-log-text').innerText = matchLog.msg;
+                }
+            } else {
+                clearInterval(bootInterval);
+                const bypassBtn = document.getElementById('bypass-button');
+                bypassBtn.disabled = false;
+                bypassBtn.className = "w-full px-6 py-3 rounded-lg font-bold tracking-widest text-xs uppercase border border-emerald-400 text-black bg-emerald-400 hover:bg-emerald-300 shadow-[0_0_15px_rgba(16,185,129,0.3)] hover:scale-[1.01] cursor-pointer transition-all duration-300";
+            }
+        }, 80);
+
+        function unlockSystem() {
+            document.getElementById('boot-screen').classList.add('hidden');
+            document.getElementById('app-interface').classList.remove('hidden');
+            filterCategory('todos');
+            renderFeedbackLogs();
+        }
+
+
+        // ==========================================================
+        // SISTEMA DE ABAS (TAB MANAGER)
+        // ==========================================================
+        function switchTab(tabId) {
+            // Esconde todas as telas
+            document.querySelectorAll('.tab-pane').forEach(el => el.classList.add('hidden'));
+            
+            // Desmarca todos os botões de navegação
+            document.querySelectorAll('.tab-btn').forEach(btn => {
+                btn.className = "tab-btn px-3 py-1.5 rounded-lg text-xs font-bold uppercase tracking-wider border border-transparent text-emerald-600 hover:border-emerald-500/20 transition-all";
+            });
+            document.querySelectorAll('.mob-btn').forEach(btn => {
+                btn.className = "mob-btn flex flex-col items-center gap-0.5 text-emerald-700";
+            });
+
+            // Ativa a tela correta
+            document.getElementById(`tab-${tabId}`).classList.remove('hidden');
+
+            // Ativa os seletores de cabeçalho
+            const deskBtn = document.getElementById(`btn-${tabId}`);
+            if (deskBtn) deskBtn.className = "tab-btn px-3 py-1.5 rounded-lg text-xs font-bold uppercase tracking-wider border border-emerald-500/20 text-emerald-400 bg-emerald-950/40 transition-all";
+
+            const mobBtn = document.getElementById(`mob-${tabId}`);
+            if (mobBtn) mobBtn.className = "mob-btn flex flex-col items-center gap-0.5 text-emerald-400 font-bold";
+
+            // Encerra jogos se trocar de aba
+            if (tabId !== 'arcade') {
+                exitArcade();
+            }
+        }
+
+
+        // ==========================================================
+        // LOGICA DE PROJETOS E MODAIS
+        // ==========================================================
+        const PROJETOS_MOCK = [
+            {
+                id: 1,
+                titulo: "Dino Run ETEC - Cyber Edition",
+                categoria: "games",
+                autor: "Grupo Axolotl - 1º ano Infonet",
+                descricao: "Uma releitura arcade do clássico jogo do dinossauro, reestilizado com visual neon verde e obstáculos inspirados no campus da ETEC Darcy.",
+                tecnologias: ["HTML5", "CSS3", "JavaScript"],
+                visuals: "🦖🟢"
+            },
+            {
+                id: 2,
+                titulo: "Snake Game - Retro Tech",
+                categoria: "games",
+                autor: "Equipe Kernel",
+                descricao: "O clássico jogo da cobrinha readequado para rodar diretamente no terminal do navegador, coletando pacotes de dados binários.",
+                tecnologias: ["React", "CSS Grid"],
+                visuals: "🐍🔋"
+            },
+            {
+                id: 3,
+                titulo: "Hacker vs Mainframe (Velha)",
+                categoria: "games",
+                autor: "Turma de Redes & Web",
+                descricao: "Desafio clássico de jogo da velha contra o computador com lógica de inteligência artificial de barreira defensiva.",
+                tecnologias: ["JavaScript", "Tailwind CSS"],
+                visuals: "❌⭕"
+            },
+            {
+                id: 4,
+                titulo: "Port Scanner Educativo",
+                categoria: "web",
+                autor: "Grupo WebDev 2026",
+                descricao: "Interface web simulada que ensina estudantes a compreenderem o funcionamento de portas de rede e protocolos de segurança.",
+                tecnologias: ["React", "Tailwind CSS"],
+                visuals: "🗺️📡"
+            },
+            {
+                id: 5,
+                titulo: "Automação de Estufa via IoT",
+                categoria: "iot",
+                autor: "Parceria Informática & Agro 2026",
+                descricao: "Dispositivo físico integrado com painel web para monitoramento em tempo real de sensores ambientais usando placas microcontroladas.",
+                tecnologias: ["Arduino", "NodeJS", "WebSockets"],
+                visuals: "🌱🔌"
+            }
+        ];
+
+        function renderProjectsList(catFilter = 'todos') {
+            const container = document.getElementById('projects-grid');
+            container.innerHTML = '';
+
+            const list = catFilter === 'todos' ? PROJETOS_MOCK : PROJETOS_MOCK.filter(p => p.categoria === catFilter);
+
+            list.forEach(p => {
+                const card = document.createElement('div');
+                card.className = "group p-5 rounded-lg border bg-zinc-950 border-emerald-500/15 hover:border-emerald-400/40 cursor-pointer transition-all relative overflow-hidden";
+                card.onclick = () => showProjectModal(p.id);
+
+                card.innerHTML = `
+                    <div class="absolute top-0 right-0 w-6 h-6 border-r border-t border-emerald-500/10 group-hover:border-emerald-400 transition-colors"></div>
+                    <div class="flex items-center justify-between">
+                        <span class="text-3xl bg-emerald-500/5 p-1.5 rounded group-hover:scale-105 transition-all">${p.visuals}</span>
+                        <span class="text-[9px] uppercase tracking-wider px-2 py-0.5 rounded bg-emerald-950 border border-emerald-500/20 text-emerald-400 font-bold">${p.categoria}</span>
+                    </div>
+                    <h3 class="text-sm font-black mt-3 text-emerald-300 group-hover:text-emerald-400 uppercase transition-colors">${p.titulo}</h3>
+                    <p class="text-[9px] text-emerald-600 font-mono mt-0.5">${p.autor}</p>
+                    <p class="text-[11px] text-emerald-600/90 mt-2 line-clamp-3 leading-relaxed">${p.descricao}</p>
+                    <div class="flex flex-wrap gap-1 mt-3 pt-3 border-t border-emerald-500/10">
+                        ${p.tecnologias.map(t => `<span class="text-[8px] font-mono px-1.5 py-0.5 rounded bg-zinc-900 text-emerald-400">${t}</span>`).join('')}
+                    </div>
+                `;
+                container.appendChild(card);
+            });
+        }
+
+        function filterCategory(category) {
+            document.querySelectorAll('.filter-btn').forEach(btn => {
+                btn.className = "filter-btn px-3 py-1.5 rounded text-xs font-bold uppercase border bg-zinc-950 border-emerald-950 text-emerald-400";
+            });
+            document.getElementById(`f-${category}`).className = "filter-btn px-3 py-1.5 rounded text-xs font-bold uppercase border bg-emerald-400 border-emerald-400 text-black";
+            renderProjectsList(category);
+        }
+
+        function showProjectModal(id) {
+            const p = PROJETOS_MOCK.find(item => item.id === id);
+            if (!p) return;
+
+            document.getElementById('modal-visuals').innerText = p.visuals;
+            document.getElementById('modal-category').innerText = `Categoria: ${p.categoria}`;
+            document.getElementById('modal-title').innerText = p.titulo;
+            document.getElementById('modal-author').innerText = p.autor;
+            document.getElementById('modal-description').innerText = p.descricao;
+
+            const techs = document.getElementById('modal-techs');
+            techs.innerHTML = p.tecnologias.map(t => `
+                <span class="text-[8px] px-2 py-0.5 bg-zinc-900 border border-emerald-950 text-emerald-400 font-mono rounded">${t}</span>
+            `).join('');
+
+            document.getElementById('project-modal').classList.remove('hidden');
+        }
+
+        function closeModal() {
+            document.getElementById('project-modal').classList.add('hidden');
+        }
+
+
+        // ==========================================================
+        // ARCADE INTERATIVO (DINO, SNAKE, VELHA)
+        // ==========================================================
+        let currentGame = 'none';
+
+        function loadGame(gameId) {
+            currentGame = gameId;
+            document.getElementById('arcade-selector').classList.add('hidden');
+            document.getElementById('game-arena-wrapper').classList.remove('hidden');
+
+            // Esconde layouts
+            document.getElementById('arena-dino').classList.add('hidden');
+            document.getElementById('arena-snake').classList.add('hidden');
+            document.getElementById('arena-velha').classList.add('hidden');
+
+            if (gameId === 'dino') {
+                document.getElementById('arena-dino').classList.remove('hidden');
+                resetDinoLayout();
+            } else if (gameId === 'snake') {
+                document.getElementById('arena-snake').classList.remove('hidden');
+                buildSnakeBoardGrid();
+                resetSnakeLayout();
+            } else if (gameId === 'velha') {
+                document.getElementById('arena-velha').classList.remove('hidden');
+                resetVelha();
+            }
+        }
+
+        function exitArcade() {
+            stopDinoEngine();
+            stopSnakeEngine();
+            currentGame = 'none';
+            document.getElementById('game-arena-wrapper').classList.add('hidden');
+            document.getElementById('arcade-selector').classList.remove('hidden');
+        }
+
+        // ----------------------------------------------------------
+        // JOGO 1: DINO RUN (CÁLCULO RESPONSIVO PERCENTUAL)
+        // ----------------------------------------------------------
+        let dinoY = 0;
+        let isDinoJumping = false;
+        let obstacleX = 100; // Posicionamento em Porcentagem (%)
+        let dinoScoreVal = 0;
+        let dinoHighVal = 0;
+        let dinoActive = false;
+        let dinoIntervalEngine = null;
+
+        function resetDinoLayout() {
+            dinoActive = false;
+            dinoScoreVal = 0;
+            dinoY = 0;
+            obstacleX = 100;
+            document.getElementById('dino-avatar').style.bottom = '0%';
+            document.getElementById('dino-bug').style.left = '100%';
+            document.getElementById('dino-score').innerText = '0';
+            document.getElementById('dino-overlay').classList.remove('hidden');
+            document.getElementById('dino-overlay-title').innerText = "DINO RUN DARCY 2026";
+            document.getElementById('dino-overlay-desc').classList.add('hidden');
+            document.getElementById('dino-trigger-btn').disabled = true;
+        }
+
+        function startDino() {
+            dinoActive = true;
+            dinoScoreVal = 0;
+            obstacleX = 100;
+            dinoY = 0;
+            isDinoJumping = false;
+            document.getElementById('dino-overlay').classList.add('hidden');
+            document.getElementById('dino-trigger-btn').disabled = false;
+
+            stopDinoEngine();
+
+            dinoIntervalEngine = setInterval(() => {
+                if (!dinoActive) return;
+
+                // Move obstáculo (Percentual)
+                obstacleX -= 2.5; 
+                if (obstacleX <= -5) {
+                    dinoScoreVal += 10;
+                    document.getElementById('dino-score').innerText = dinoScoreVal;
+                    obstacleX = 100;
+                }
+                document.getElementById('dino-bug').style.left = `${obstacleX}%`;
+
+                // Colisão em Porcentagem
+                // O Dino fica no slot horizontal de 10% a 15% do container.
+                if (obstacleX > 8 && obstacleX < 14 && dinoY < 25) {
+                    endDinoGame();
+                }
+            }, 30);
+        }
+
+        function triggerDinoJump() {
+            if (isDinoJumping || !dinoActive) return;
+            isDinoJumping = true;
+
+            let height = 0;
+            let goingUp = true;
+            const jumpTimer = setInterval(() => {
+                if (goingUp) {
+                    height += 5;
+                    if (height >= 80) {
+                        goingUp = false;
+                    }
+                } else {
+                    height -= 5;
+                    if (height <= 0) {
+                        height = 0;
+                        clearInterval(jumpTimer);
+                        isDinoJumping = false;
+                    }
+                }
+                dinoY = height;
+                document.getElementById('dino-avatar').style.bottom = `${dinoY}px`;
+            }, 15);
+        }
+
+        // Teclas globais
+        window.addEventListener('keydown', (e) => {
+            if (currentGame === 'dino' && dinoActive && (e.key === ' ' || e.key === 'ArrowUp')) {
+                e.preventDefault();
+                triggerDinoJump();
+            }
+        });
+
+        function endDinoGame() {
+            dinoActive = false;
+            stopDinoEngine();
+            if (dinoScoreVal > dinoHighVal) {
+                dinoHighVal = dinoScoreVal;
+                document.getElementById('dino-high').innerText = dinoHighVal;
+            }
+            document.getElementById('dino-overlay-title').innerText = "💥 FIREWALL_BLOCKED";
+            document.getElementById('dino-overlay-desc').innerText = `O sistema barrou o dino. Score acumulado: ${dinoScoreVal}`;
+            document.getElementById('dino-overlay-desc').classList.remove('hidden');
+            document.getElementById('dino-overlay').classList.remove('hidden');
+            document.getElementById('dino-trigger-btn').disabled = true;
+        }
+
+        function stopDinoEngine() {
+            if (dinoIntervalEngine) {
+                clearInterval(dinoIntervalEngine);
+                dinoIntervalEngine = null;
+            }
+        }
+
+        // ----------------------------------------------------------
+        // JOGO 2: COBRINHA RETRO
+        // ----------------------------------------------------------
+        let snakeCoordinates = [[5, 5], [5, 6]];
+        let snakeFood = [10, 10];
+        let currentSnakeDir = [0, -1];
+        let isSnakeActive = false;
+        let snakeScoreVal = 0;
+        let snakeIntervalEngine = null;
+
+        function buildSnakeBoardGrid() {
+            const board = document.getElementById('snake-board');
+            board.innerHTML = '';
+            for (let i = 0; i < 225; i++) {
+                const cell = document.createElement('div');
+                cell.id = `sc-${i}`;
+                cell.className = "w-full h-full rounded-sm bg-zinc-900/30 transition-colors duration-100";
+                board.appendChild(cell);
+            }
+        }
+
+        function resetSnakeLayout() {
+            isSnakeActive = false;
+            snakeScoreVal = 0;
+            document.getElementById('snake-score').innerText = '0';
+            document.getElementById('snake-overlay').classList.remove('hidden');
+            document.getElementById('snake-overlay-title').innerText = "SNAKE CLASSIC";
+            document.getElementById('snake-overlay-desc').classList.add('hidden');
+            clearSnakeBoardVisuals();
+        }
+
+        function clearSnakeBoardVisuals() {
+            for (let i = 0; i < 225; i++) {
+                const cell = document.getElementById(`sc-${i}`);
+                if (cell) cell.className = "w-full h-full rounded-sm bg-zinc-900/30 transition-colors duration-100";
+            }
+        }
+
+        function startSnake() {
+            snakeCoordinates = [[8, 8], [8, 9]];
+            snakeFood = [Math.floor(Math.random() * 15), Math.floor(Math.random() * 15)];
+            currentSnakeDir = [0, -1];
+            snakeScoreVal = 0;
+            isSnakeActive = true;
+            document.getElementById('snake-overlay').classList.add('hidden');
+
+            stopSnakeEngine();
+
+            snakeIntervalEngine = setInterval(() => {
+                if (!isSnakeActive) return;
+
+                const head = snakeCoordinates[0];
+                const nextHead = [head[0] + currentSnakeDir[0], head[1] + currentSnakeDir[1]];
+
+                // Colisão de parede
+                if (nextHead[0] < 0 || nextHead[0] >= 15 || nextHead[1] < 0 || nextHead[1] >= 15) {
+                    endSnakeGame();
+                    return;
+                }
+
+                // Auto colisão
+                if (snakeCoordinates.some(part => part[0] === nextHead[0] && part[1] === nextHead[1])) {
+                    endSnakeGame();
+                    return;
+                }
+
+                snakeCoordinates.unshift(nextHead);
+
+                // Come Comida
+                if (nextHead[0] === snakeFood[0] && nextHead[1] === snakeFood[1]) {
+                    snakeScoreVal += 10;
+                    document.getElementById('snake-score').innerText = snakeScoreVal;
+                    snakeFood = [Math.floor(Math.random() * 15), Math.floor(Math.random() * 15)];
+                } else {
+                    snakeCoordinates.pop();
+                }
+
+                drawSnakeBoardGrid();
+            }, 140);
+        }
+
+        function drawSnakeBoardGrid() {
+            clearSnakeBoardVisuals();
+
+            // Desenha comida
+            const foodIndex = snakeFood[1] * 15 + snakeFood[0];
+            const foodCell = document.getElementById(`sc-${foodIndex}`);
+            if (foodCell) {
+                foodCell.className = "w-full h-full rounded-sm bg-red-500 animate-pulse shadow-[0_0_8px_#ef4444]";
+            }
+
+            // Desenha Corpo
+            snakeCoordinates.forEach((part, index) => {
+                const bodyIndex = part[1] * 15 + part[0];
+                const cell = document.getElementById(`sc-${bodyIndex}`);
+                if (cell) {
+                    cell.className = index === 0 
+                        ? "w-full h-full rounded-sm bg-emerald-300 shadow-[0_0_8px_#34d399]" 
+                        : "w-full h-full rounded-sm bg-emerald-600";
+                }
+            });
+        }
+
+        function controlSnake(x, y) {
+            if (!isSnakeActive) return;
+            if (currentSnakeDir[0] + x === 0 && currentSnakeDir[1] + y === 0) return;
+            currentSnakeDir = [x, y];
+        }
+
+        // Arrow keys
+        window.addEventListener('keydown', (e) => {
+            if (currentGame === 'snake' && isSnakeActive) {
+                if (e.key === 'ArrowUp') { e.preventDefault(); controlSnake(0, -1); }
+                if (e.key === 'ArrowDown') { e.preventDefault(); controlSnake(0, 1); }
+                if (e.key === 'ArrowLeft') { e.preventDefault(); controlSnake([-1, 0]); }
+                if (e.key === 'ArrowRight') { e.preventDefault(); controlSnake([1, 0]); }
+            }
+        });
+
+        function endSnakeGame() {
+            isSnakeActive = false;
+            stopSnakeEngine();
+            document.getElementById('snake-overlay-title').innerText = "💥 KERNEL PANIC";
+            document.getElementById('snake-overlay-desc').innerText = `Matriz corrompida! Bits gravados: ${snakeScoreVal}`;
+            document.getElementById('snake-overlay-desc').classList.remove('hidden');
+            document.getElementById('snake-overlay').classList.remove('hidden');
+        }
+
+        function stopSnakeEngine() {
+            if (snakeIntervalEngine) {
+                clearInterval(snakeIntervalEngine);
+                snakeIntervalEngine = null;
+            }
+        }
+
+        // ----------------------------------------------------------
+        // JOGO 3: DUELO MAINFRAME (JOGO DA VELHA CONTRA IA)
+        // ----------------------------------------------------------
+        let vCells = Array(9).fill(null);
+        let isPlayerTurnVal = true;
+        let vWinnerVal = null;
+
+        function resetVelha() {
+            vCells = Array(9).fill(null);
+            isPlayerTurnVal = true;
+            vWinnerVal = null;
+            document.getElementById('velha-status-msg').innerText = "🔋 SUA VEZ DE ATACAR [X]";
+            document.getElementById('velha-overlay').classList.add('hidden');
+            renderVelhaLayoutGrid();
+        }
+
+        function renderVelhaLayoutGrid() {
+            const container = document.getElementById('velha-grid');
+            container.innerHTML = '';
+
+            vCells.forEach((cell, idx) => {
+                const btn = document.createElement('button');
+                btn.className = "h-20 rounded-lg border text-3xl font-bold flex items-center justify-center transition-all bg-zinc-950 border-emerald-950 hover:border-emerald-400";
+                
+                if (cell === 'X') {
+                    btn.className = "h-20 rounded-lg border text-3xl font-bold flex items-center justify-center bg-emerald-500/10 border-emerald-400 text-emerald-400 shadow-[0_0_10px_rgba(16,185,129,0.2)]";
+                    btn.innerText = 'X';
+                } else if (cell === 'O') {
+                    btn.className = "h-20 rounded-lg border text-3xl font-bold flex items-center justify-center bg-red-500/10 border-red-500 text-red-500";
+                    btn.innerText = 'O';
+                }
+
+                btn.onclick = () => playVelhaCell(idx);
+                container.appendChild(btn);
+            });
+        }
+
+        function playVelhaCell(idx) {
+            if (vCells[idx] || vWinnerVal || !isPlayerTurnVal) return;
+
+            vCells[idx] = 'X';
+            renderVelhaLayoutGrid();
+
+            if (checkVelhaWin(vCells, 'X')) {
+                concludeVelha('Hacker');
+                return;
+            }
+
+            if (vCells.every(cell => cell !== null)) {
+                concludeVelha('Empate');
+                return;
+            }
+
+            isPlayerTurnVal = false;
+            document.getElementById('velha-status-msg').innerText = "⚡ DEFESA DO SERVIDOR ATIVA [O]...";
+
+            setTimeout(() => {
+                aiVelhaMove();
+            }, 600);
+        }
+
+        function aiVelhaMove() {
+            const empties = vCells.map((val, idx) => val === null ? idx : null).filter(val => val !== null);
+            if (empties.length === 0) return;
+
+            let chosenMove = empties[0];
+
+            const searchBestMove = (sym) => {
+                for (let index of empties) {
+                    const checkBoard = [...vCells];
+                    checkBoard[index] = sym;
+                    if (checkVelhaWin(checkBoard, sym)) return index;
+                }
+                return null;
+            };
+
+            const winMove = searchBestMove('O');
+            const blockMove = searchBestMove('X');
+
+            if (winMove !== null) {
+                chosenMove = winMove;
+            } else if (blockMove !== null) {
+                chosenMove = blockMove;
+            } else {
+                chosenMove = empties[Math.floor(Math.random() * empties.length)];
+            }
+
+            vCells[chosenMove] = 'O';
+            renderVelhaLayoutGrid();
+
+            if (checkVelhaWin(vCells, 'O')) {
+                concludeVelha('Mainframe');
+                return;
+            }
+
+            if (vCells.every(cell => cell !== null)) {
+                concludeVelha('Empate');
+                return;
+            }
+
+            isPlayerTurnVal = true;
+            document.getElementById('velha-status-msg').innerText = "🔋 SUA VEZ DE ATACAR [X]";
+        }
+
+        function checkVelhaWin(b, s) {
+            const wins = [
+                [0, 1, 2], [3, 4, 5], [6, 7, 8],
+                [0, 3, 6], [1, 4, 7], [2, 5, 8],
+                [0, 4, 8], [2, 4, 6]
+            ];
+            return wins.some(line => line.every(idx => b[idx] === s));
+        }
+
+        function concludeVelha(res) {
+            vWinnerVal = res;
+            const overlay = document.getElementById('velha-overlay');
+            const text = document.getElementById('velha-winner-text');
+
+            overlay.classList.remove('hidden');
+            if (res === 'Hacker') {
+                text.innerText = "🎉 Hacker Wins! Mainframe Invadido.";
+            } else if (res === 'Mainframe') {
+                text.innerText = "🚨 Servidor Defendeu! Conexão Interrompida.";
+            } else {
+                text.innerText = "⚖️ Impasse de Dados! Empate.";
+            }
+        }
+
+
+        // ==========================================================
+        // MURAL DE DEPOIMENTOS
+        // ==========================================================
+        let messages = [
+            { id: 1, nome: "Alexandre Silva", cargo: "Professor ETEC", texto: "Incrível ver o Axolotl OS funcionando! Os projetos de 2026 superaram as expectativas de inovação.", data: "Hoje" },
+            { id: 2, nome: "Beatriz Nogueira", cargo: "Estudante Visitante", texto: "O jogo do dinossauro e a cobrinha me trouxeram muita nostalgia. É genial ver isso rodando nativo na web!", data: "Ontem" },
+            { id: 3, nome: "Marcos Mendes", cargo: "Ex-Aluno ETEC", texto: "A INFOTEC 2026 prova mais uma vez que a Etec Darcy Pereira de Moraes é referência em tecnologia na região de Itapetininga.", data: "Ontem" }
+        ];
+
+        function renderFeedbackLogs() {
+            const list = document.getElementById('mural-container');
+            list.innerHTML = '';
+
+            messages.forEach(msg => {
+                const block = document.createElement('div');
+                block.className = "p-4 rounded-lg border bg-zinc-950 border-emerald-500/10 hover:border-emerald-500/20 transition-all";
+                block.innerHTML = `
+                    <div class="flex items-center justify-between">
+                        <div>
+                            <h4 class="font-bold text-xs text-emerald-300 uppercase">${msg.nome}</h4>
+                            <span class="text-[8px] font-mono tracking-widest text-emerald-500 font-bold uppercase">${msg.cargo}</span>
+                        </div>
+                        <span class="text-[9px] text-emerald-700 font-mono">${msg.data}</span>
+                    </div>
+                    <p class="text-xs text-emerald-600/95 mt-2.5 leading-relaxed">${msg.texto}</p>
+                `;
+                list.appendChild(block);
+            });
+
+            document.getElementById('mural-counter').innerText = messages.length;
+        }
+
+        function addFeedbackLog(e) {
+            e.preventDefault();
+
+            const name = document.getElementById('inp-name').value;
+            const role = document.getElementById('inp-role').value;
+            const text = document.getElementById('inp-text').value;
+
+            if (!name.trim() || !text.trim()) return;
+
+            const newMsg = {
+                id: Date.now(),
+                nome: name,
+                cargo: role,
+                texto: text,
+                data: "Agora mesmo"
+            };
+
+            messages.unshift(newMsg);
+            renderFeedbackLogs();
+
+            // Reseta campos
+            document.getElementById('inp-name').value = '';
+            document.getElementById('inp-text').value = '';
+        }
+    </script>
+</body>
+</html>
+
+```
